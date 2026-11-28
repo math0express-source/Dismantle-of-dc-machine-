@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dismantling of DC Machine - Virtual Lab by Shoeb Pathan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Smooth Exploded Part Transitions */
+    .machine-part {
+      transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .machine-part:hover {
+      filter: brightness(1.15) drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
+    }
+    .part-selected {
+      filter: drop-shadow(0 0 10px #f59e0b) !important;
+      stroke: #f59e0b;
+      stroke-width: 2.5px;
+    }
+    .tool-active {
+      background-color: #0284c7 !important;
+      color: white !important;
+      border-color: #38bdf8 !important;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body class="bg-stone-200 text-stone-900 font-sans min-h-screen select-none pb-12">
+
+  <!-- HEADER -->
+  <header class="bg-stone-100 border-b border-stone-300 px-4 py-2.5 flex items-center justify-between shadow-sm sticky top-0 z-50">
+    <div class="flex items-center gap-2">
+      <span class="bg-blue-800 text-white font-black text-[11px] px-2 py-0.5 rounded shadow">MSBTE 314322</span>
+      <div>
+        <h1 class="text-xs sm:text-sm font-black tracking-tight text-stone-900">
+          Electrical Virtual Lab by Shoeb Pathan
+        </h1>
+        <p class="text-[10px] text-stone-600 font-semibold">Practical No. 1: Dismantling & Assembly of a D.C. Machine</p>
+      </div>
+    </div>
+    <button onclick="resetMachine()" class="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white font-bold text-[10px] rounded shadow">
+      Reset Lab
+    </button>
+  </header>
+
+  <!-- PROCEDURE GUIDANCE BAR -->
+  <div class="bg-stone-800 text-amber-300 px-4 py-2 text-xs flex justify-between items-center font-medium shadow">
+    <span id="step-guide">Step 1: Safety check — Ensure Mains Supply is OFF & select Spanner to remove pulley/end-covers.</span>
+    <span id="progress-badge" class="font-mono text-[11px] bg-stone-700 text-white px-2 py-0.5 rounded">0/5 Dismantled</span>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="p-3 max-w-4xl mx-auto space-y-3">
+
+    <!-- TOOLKIT & SAFETY PANEL (Resources from Manual Section VIII) -->
+    <div class="bg-stone-100 border-2 border-stone-400 p-2.5 rounded shadow-sm flex flex-wrap gap-2 items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-black uppercase text-stone-700">1. Safety & Tools:</span>
+        <button id="btn-safety" onclick="verifySafety()" class="px-2.5 py-1.5 bg-red-600 text-white font-bold text-[11px] rounded shadow">
+          ⚡ Main Supply: ON (Click to Turn OFF)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="selectTool('spanner')" id="tool-spanner" class="px-2.5 py-1 bg-stone-200 border border-stone-400 rounded text-[11px] font-bold text-stone-800">
+          🔧 Spanner
+        </button>
+        <button onclick="selectTool('screwdriver')" id="tool-screwdriver" class="px-2.5 py-1 bg-stone-200 border border-stone-400 rounded text-[11px] font-bold text-stone-800">
+          🪛 Screw Driver
+        </button>
+        <button onclick="selectTool('mallet')" id="tool-mallet" class="px-2.5 py-1 bg-stone-200 border border-stone-400 rounded text-[11px] font-bold text-stone-800">
+          🔨 Wooden Mallet
+        </button>
+        <button onclick="autoDismantleAll()" class="px-2.5 py-1 bg-emerald-800 text-white rounded text-[11px] font-bold shadow">
+          Explode View (All Parts)
+        </button>
+        <button onclick="reassembleAll()" class="px-2.5 py-1 bg-blue-800 text-white rounded text-[11px] font-bold shadow">
+          Reassemble Motor
+        </button>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE DC MACHINE CANVAS & PART INSPECTOR -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      
+      <!-- LEFT/CENTER: 2D EXPLODED SVG DC MACHINE (2HP, 220V) -->
+      <div class="md:col-span-2 bg-stone-50 border-2 border-stone-400 rounded p-2 relative flex flex-col justify-between shadow-inner">
+        <div class="flex justify-between items-center border-b border-stone-300 pb-1">
+          <span class="text-[11px] font-black uppercase text-stone-700">2 HP, 220V D.C. Machine Assembly</span>
+          <span class="text-[10px] font-mono text-stone-500">Tap parts with tool to dismantle / inspect</span>
+        </div>
+
+        <!-- SVG Interactive Diagram -->
+        <div class="w-full h-72 flex items-center justify-center overflow-hidden my-1 bg-stone-100 rounded border border-stone-200">
+          <svg id="dc-machine-svg" viewBox="0 0 600 300" class="w-full h-full">
+            
+            <!-- 1. YOKE / OUTER FRAME & FOUNDATION PLATE -->
+            <g id="part-yoke" onclick="handlePartClick('yoke')" class="machine-part">
+              <!-- Eye Bolt -->
+              <circle cx="300" cy="32" r="10" fill="none" stroke="#334155" stroke-width="5" />
+              <rect x="295" y="40" width="10" height="12" fill="#334155" />
+              <!-- Outer Yoke Cylinder -->
+              <rect x="190" y="50" width="220" height="190" rx="14" fill="#475569" stroke="#1e293b" stroke-width="3" />
+              <!-- Foundation Base Plate -->
+              <rect x="170" y="240" width="260" height="16" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" />
+              <text x="300" y="72" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">YOKE / FRAME (Cast Iron)</text>
+            </g>
+
+            <!-- 2. POLE CORE, POLE SHOE & FIELD WINDING -->
+            <g id="part-poles" onclick="handlePartClick('poles')" class="machine-part">
+              <!-- Top Pole -->
+              <rect x="275" y="78" width="50" height="25" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5" />
+              <path d="M 260,103 Q 300,113 340,103 L 330,98 L 270,98 Z" fill="#64748b" />
+              <!-- Field Copper Coil Top -->
+              <rect x="268" y="82" width="64" height="16" rx="3" fill="#d97706" stroke="#92400e" stroke-width="1.5" />
+              
+              <!-- Bottom Pole -->
+              <rect x="275" y="187" width="50" height="25" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5" />
+              <path d="M 260,187 Q 300,177 340,187 L 330,192 L 270,192 Z" fill="#64748b" />
+              <!-- Field Copper Coil Bottom -->
+              <rect x="268" y="192" width="64" height="16" rx="3" fill="#d97706" stroke="#92400e" stroke-width="1.5" />
+            </g>
+
+            <!-- 3. ARMATURE CORE, WINDING, COMMUTATOR & SHAFT -->
+            <g id="part-armature" onclick="handlePartClick('armature')" class="machine-part">
+              <!-- Steel Shaft -->
+              <rect x="95" y="138" width="410" height="14" rx="2" fill="#cbd5e1" stroke="#334155" stroke-width="1.5" />
+              <!-- Laminated Armature Core -->
+              <rect x="235" y="114" width="110" height="62" rx="4" fill="#64748b" stroke="#0f172a" stroke-width="2" />
+              <!-- Armature Copper Winding Overhangs -->
+              <rect x="225" y="118" width="10" height="54" rx="2" fill="#b45309" />
+              <rect x="345" y="118" width="10" height="54" rx="2" fill="#b45309" />
+              <!-- Lamination Lines -->
+              <line x1="255" y1="114" x2="255" y2="176" stroke="#334155" stroke-width="1" stroke-dasharray="3" />
+              <line x1="285" y1="114" x2="285" y2="176" stroke="#334155" stroke-width="1" stroke-dasharray="3" />
+              <line x1="315" y1="114" x2="315" y2="176" stroke="#334155" stroke-width="1" stroke-dasharray="3" />
+              <text x="290" y="149" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">ARMATURE</text>
+
+              <!-- Commutator Segments -->
+              <rect x="362" y="124" width="32" height="42" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="1.5" />
+              <line x1="362" y1="134" x2="394" y2="134" stroke="#78350f" stroke-width="1" />
+              <line x1="362" y1="145" x2="394" y2="145" stroke="#78350f" stroke-width="1" />
+              <line x1="362" y1="156" x2="394" y2="156" stroke="#78350f" stroke-width="1" />
+            </g>
+
+            <!-- 4. CARBON BRUSHES & ROCKER -->
+            <g id="part-brushes" onclick="handlePartClick('brushes')" class="machine-part">
+              <rect x="372" y="108" width="12" height="16" fill="#1e293b" stroke="#000" />
+              <rect x="372" y="166" width="12" height="16" fill="#1e293b" stroke="#000" />
+            </g>
+
+            <!-- 5. LEFT END COVER & BEARING -->
+            <g id="part-left-cover" onclick="handlePartClick('left-cover')" class="machine-part">
+              <path d="M 190,55 L 155,75 L 155,215 L 190,235 Z" fill="#64748b" stroke="#1e293b" stroke-width="2" />
+              <!-- Roller Bearing Left -->
+              <rect x="145" y="130" width="16" height="30" rx="2" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5" />
+              <!-- Bolts -->
+              <circle cx="182" cy="70" r="3.5" fill="#0f172a" />
+              <circle cx="182" cy="220" r="3.5" fill="#0f172a" />
+            </g>
+
+            <!-- 6. RIGHT END COVER & BEARING -->
+            <g id="part-right-cover" onclick="handlePartClick('right-cover')" class="machine-part">
+              <path d="M 410,55 L 445,75 L 445,215 L 410,235 Z" fill="#64748b" stroke="#1e293b" stroke-width="2" />
+              <!-- Roller Bearing Right -->
+              <rect x="439" y="130" width="16" height="30" rx="2" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5" />
+              <!-- Bolts -->
+              <circle cx="418" cy="70" r="3.5" fill="#0f172a" />
+              <circle cx="418" cy="220" r="3.5" fill="#0f172a" />
+            </g>
+
+            <!-- 7. MECHANICAL PULLEY ON SHAFT -->
+            <g id="part-pulley" onclick="handlePartClick('pulley')" class="machine-part">
+              <rect x="75" y="112" width="22" height="66" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+              <text x="86" y="105" text-anchor="middle" fill="#334155" font-size="9" font-weight="bold">PULLEY</text>
+            </g>
+
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 justify-center pt-1">
+          <span class="text-[10px] bg-stone-200 px-2 py-0.5 rounded font-semibold text-stone-700">1. Pulley (Spanner)</span>
+          <span class="text-[10px] bg-stone-200 px-2 py-0.5 rounded font-semibold text-stone-700">2. End Covers (Spanner + Mallet)</span>
+          <span class="text-[10px] bg-stone-200 px-2 py-0.5 rounded font-semibold text-stone-700">3. Brushes (Screw Driver)</span>
+          <span class="text-[10px] bg-stone-200 px-2 py-0.5 rounded font-semibold text-stone-700">4. Armature Assembly</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: PART SPECIFICATION & OBSERVATION INSPECTOR -->
+      <div class="bg-stone-50 border-2 border-stone-400 rounded p-3 flex flex-col justify-between shadow-sm">
+        <div>
+          <div class="text-xs font-black uppercase text-blue-900 border-b border-stone-300 pb-1 mb-2">
+            Part Inspector & Material Log
+          </div>
+
+          <label class="text-[10px] font-bold text-stone-500 uppercase block mb-1">Select Component to Inspect:</label>
+          <select id="part-selector" onchange="inspectPartDetails(this.value)" class="w-full bg-stone-200 border border-stone-400 rounded p-1.5 text-xs font-bold text-stone-900 mb-3">
+            <option value="0">1. Yoke / Frame</option>
+            <option value="1">2. Field Winding</option>
+            <option value="2">3. Armature Core</option>
+            <option value="3">4. Armature Winding</option>
+            <option value="4">5. Pole & Pole Shoe</option>
+            <option value="5">6. Commutator</option>
+            <option value="6">7. Brushes</option>
+            <option value="7">8. Shaft</option>
+            <option value="8">9. Bearings</option>
+          </select>
+
+          <div class="bg-stone-100 border border-stone-300 p-2.5 rounded space-y-2 text-xs">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Name of Part:</span>
+              <span id="insp-name" class="font-black text-stone-900">Yoke</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Material Used:</span>
+              <span id="insp-material" class="font-bold text-amber-800">Cast Iron / Cast Steel</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Engineering Function:</span>
+              <p id="insp-func" class="text-[11px] text-stone-700 leading-snug">
+                Provides mechanical protection to inner parts and acts as a low reluctance return path for magnetic flux.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="addPartToManualTable()" class="w-full mt-3 py-2 bg-blue-800 hover:bg-blue-700 text-white font-bold text-xs rounded shadow">
+          + Record in Observation Table
+        </button>
+      </div>
+
+    </div>
+
+    <!-- MSBTE MANUAL OBSERVATION TABLE (Section XI) -->
+    <div class="bg-stone-50 border-2 border-stone-400 rounded p-2.5 overflow-x-auto shadow-sm">
+      <div class="flex justify-between items-center mb-1.5 border-b border-stone-300 pb-1">
+        <span class="text-xs font-black uppercase text-stone-800">XI. Observations Table (MSBTE 314322)</span>
+        <button onclick="autoFillAllObservations()" class="px-2.5 py-0.5 bg-stone-800 text-white font-bold text-[10px] rounded">
+          Auto-Fill All 9 Parts
+        </button>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="bg-stone-200 text-[10px] text-stone-700 uppercase font-bold">
+          <tr>
+            <th class="p-1.5 w-12">Sr. No.</th>
+            <th class="p-1.5">Name of the Part</th>
+            <th class="p-1.5">Material Used</th>
+            <th class="p-1.5">Function</th>
+          </tr>
+        </thead>
+        <tbody id="obs-tbody" class="divide-y divide-stone-300 text-[11px]">
+          <tr>
+            <td colspan="4" class="p-3 text-center text-stone-500 italic">
+              Dismantle motor parts, inspect material/function, and click "+ Record in Observation Table".
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- VIVA-VOCE & PRACTICAL RELATED QUESTIONS (Section XV) -->
+    <div class="bg-stone-50 border-2 border-stone-400 rounded p-3 space-y-2 shadow-sm">
+      <h3 class="text-xs font-black uppercase text-blue-900 border-b border-stone-300 pb-1">
+        XV. Practical Related Questions & Answers (MSBTE Viva)
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+        <div class="bg-stone-100 p-2 rounded border border-stone-300">
+          <p class="font-bold text-stone-900 mb-1">Q1. Why are armature core and poles laminated?</p>
+          <p class="text-stone-700">To minimize <b>eddy current losses</b>. Thin silicon steel laminations (0.35–0.5 mm) insulated with varnish increase resistance to circulating eddy currents.</p>
+        </div>
+        <div class="bg-stone-100 p-2 rounded border border-stone-300">
+          <p class="font-bold text-stone-900 mb-1">Q2. What is the function of air ducts in the armature core?</p>
+          <p class="text-stone-700">Air ducts provide passages for <b>ventilation and cooling</b>, dissipating heat generated by $I^2R$ copper loss and core losses during continuous running.</p>
+        </div>
+        <div class="bg-stone-100 p-2 rounded border border-stone-300">
+          <p class="font-bold text-stone-900 mb-1">Q3. Why is the pole shoe cross-section larger than pole core?</p>
+          <p class="text-stone-700">1) To spread magnetic flux uniformly over the armature periphery, 2) To reduce air-gap reluctance, and 3) To mechanically support field coils.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // 9 Standard DC Machine Parts Data as per MSBTE Manual
+    const DC_PARTS_DATA = [
+      { name: "Yoke", material: "Cast Iron / Cast Steel", func: "Provides mechanical support/protection and acts as a low reluctance return path for magnetic flux." },
+      { name: "Field Winding", material: "Enamelled Copper Wire", func: "Carries excitation current to produce the main working magnetic flux in the poles." },
+      { name: "Armature Core", material: "Laminated Silicon Steel", func: "Houses armature conductors in slots, provides low reluctance flux path, and reduces eddy current & hysteresis losses." },
+      { name: "Armature Winding", material: "Copper Conductors", func: "Conducts load current and interacts with magnetic flux to develop electromagnetic torque (motor) or induce EMF (generator)." },
+      { name: "Pole and Pole Shoe", material: "Laminated Cast Steel / Cast Iron", func: "Pole core carries field winding; pole shoe spreads flux uniformly over armature and reduces air gap reluctance." },
+      { name: "Commutator", material: "Hard Drawn Copper Segments with Mica", func: "Converts alternating EMF induced in armature conductors into unidirectional DC output (or reverses current in motor)." },
+      { name: "Brushes", material: "Carbon or Electro-Graphite", func: "Maintains sliding electrical contact between stationary external circuit and rotating commutator segments." },
+      { name: "Shaft", material: "Mild Steel / Alloy Steel", func: "Supports armature core & commutator and transmits mechanical torque from motor to load." },
+      { name: "Bearings", material: "High Carbon Chrome Steel (Ball / Roller)", func: "Supports the rotating shaft smoothly in end covers and minimizes mechanical friction losses." }
+    ];
+
+    // Dismantling State
+    let isSupplyOff = false;
+    let activeTool = null;
+    let state = {
+      pulleyRemoved: false,
+      leftCoverRemoved: false,
+      rightCoverRemoved: false,
+      brushesRemoved: false,
+      armatureRemoved: false
+    };
+    let loggedIndices = new Set();
+
+    function verifySafety() {
+      isSupplyOff = !isSupplyOff;
+      const btn = document.getElementById('btn-safety');
+      if (isSupplyOff) {
+        btn.innerText = "✓ Main Supply: OFF (Safe)";
+        btn.className = "px-2.5 py-1.5 bg-emerald-700 text-white font-bold text-[11px] rounded shadow";
+        document.getElementById('step-guide').innerText = "Step 2: Select Spanner and tap on Pulley & End Covers to loosen bolts.";
+      } else {
+        btn.innerText = "⚡ Main Supply: ON (Click to Turn OFF)";
+        btn.className = "px-2.5 py-1.5 bg-red-600 text-white font-bold text-[11px] rounded shadow";
+      }
+    }
+
+    function selectTool(toolName) {
+      activeTool = toolName;
+      ['spanner', 'screwdriver', 'mallet'].forEach(t => {
+        document.getElementById('tool-' + t).classList.remove('tool-active');
+      });
+      document.getElementById('tool-' + toolName).classList.add('tool-active');
+    }
+
+    function updateProgress() {
+      const count = Object.values(state).filter(Boolean).length;
+      document.getElementById('progress-badge').innerText = `${count}/5 Dismantled`;
+    }
+
+    function handlePartClick(partKey) {
+      // Auto-select inspector info for the clicked part
+      const partMap = { 'yoke': 0, 'poles': 4, 'armature': 2, 'brushes': 6, 'left-cover': 8, 'right-cover': 8, 'pulley': 7 };
+      if (partMap[partKey] !== undefined) {
+        document.getElementById('part-selector').value = partMap[partKey];
+        inspectPartDetails(partMap[partKey]);
+      }
+
+      if (!isSupplyOff) {
+        alert("Precaution 1 Violation: Pehle panel board ka Main Supply switch OFF karein!");
+        return;
+      }
+
+      if (partKey === 'pulley') {
+        if (activeTool !== 'spanner') return alert("Pulley nikalne ke liye Spanner select karein!");
+        state.pulleyRemoved = true;
